@@ -18,6 +18,7 @@ Categories:
 """
 
 import argparse
+import time
 import json
 import subprocess
 from collections import defaultdict
@@ -29,6 +30,7 @@ from main import (CHUNK_SIZE, KEYWORD_WEIGHT, MAX_DISTANCE, OVERLAP, RRF_K, AskR
                   hybrid_search, search_chunk)
 
 REPO_ID = "8f34f915-9c6a-4942-a4bc-bc823c66190f"
+TOP_K = 5
 
 
 class EvalCase(NamedTuple):
@@ -116,9 +118,11 @@ EVAL_SET: list[EvalCase] = [
 ]
 
 
-def run(cases: list[EvalCase], mode: str = "hybrid", repo_id: str = REPO_ID) -> dict[str, dict]:
-    """Run every case, print the report, and return per-category stats."""
+def run(cases: list[EvalCase], mode: str = "hybrid",
+        repo_id: str = REPO_ID) -> tuple[dict[str, dict], float]:
+    """Run every case, print the report, return per-category stats and avg ms per question."""
     by_cat: dict[str, list[tuple[int | None, float, bool]]] = defaultdict(list)
+    started = time.perf_counter()
 
     for case in cases:
         request = AskRequest(question=case.question)
@@ -128,7 +132,9 @@ def run(cases: list[EvalCase], mode: str = "hybrid", repo_id: str = REPO_ID) -> 
         else:
             snippets = search_chunk(repo_id, request)
             top_dist = snippets[0]["distance"] if snippets else 1.0
+        snippets = snippets[:TOP_K]  # judge only what ask_question sends on, even if more came back
         paths = [s["file_path"] for s in snippets]
+        rerank = snippets[0].get("rerank_score") if snippets else None
         gated = top_dist > MAX_DISTANCE  # ask_question would answer "I don't know"
 
         if case.expected:
@@ -141,7 +147,8 @@ def run(cases: list[EvalCase], mode: str = "hybrid", repo_id: str = REPO_ID) -> 
             label = "REJ " if ok else "LEAK"
 
         by_cat[case.category].append((rank, top_dist, ok))
-        print(f"{label} [{case.category}] rank={rank} d={top_dist:.3f} | {case.question[:80]}")
+        r_text = f" r={rerank:.2f}" if rerank is not None else ""
+        print(f"{label} [{case.category}] rank={rank} d={top_dist:.3f}{r_text} | {case.question[:80]}")
         if not ok:
             print("     got:", paths)
 
@@ -161,7 +168,9 @@ def run(cases: list[EvalCase], mode: str = "hybrid", repo_id: str = REPO_ID) -> 
     pos_pass, pos_total, neg_pass, neg_total = totals(categories)
     print(f"\nPositive pass (hit in top 5 AND not gated): {pos_pass}/{pos_total} = {pct(pos_pass, pos_total)}")
     print(f"Negative pass (correctly said I don't know): {neg_pass}/{neg_total} = {pct(neg_pass, neg_total)}")
-    return categories
+    avg_ms = (time.perf_counter() - started) * 1000 / len(cases)
+    print(f"Average time per question: {avg_ms:.0f} ms")
+    return categories, avg_ms
 
 
 # ---------- history + report ----------
@@ -288,7 +297,7 @@ def render_report(history: list[dict]) -> str:
 
 
 def save_run(categories: dict[str, dict], dataset: str, n_questions: int, note: str,
-             mode: str, repo_id: str) -> None:
+             mode: str, repo_id: str, avg_ms: float) -> None:
     config: dict = {"mode": mode, "MAX_DISTANCE": MAX_DISTANCE,
                     "CHUNK_SIZE": CHUNK_SIZE, "OVERLAP": OVERLAP}
     if mode == "hybrid":
@@ -301,6 +310,7 @@ def save_run(categories: dict[str, dict], dataset: str, n_questions: int, note: 
         "n_questions": n_questions,
         "config": config,
         "note": note,
+        "avg_ms": round(avg_ms),
         "categories": categories,
     }
     HISTORY_FILE.parent.mkdir(exist_ok=True)
@@ -323,9 +333,9 @@ def main() -> None:
 
     cases = load_cases(args.file) if args.file else EVAL_SET
     dataset = Path(args.file).name if args.file else "evals.py"
-    categories = run(cases, args.mode, args.repo_id)
+    categories, avg_ms = run(cases, args.mode, args.repo_id)
     if not args.no_save:
-        save_run(categories, dataset, len(cases), args.note, args.mode, args.repo_id)
+        save_run(categories, dataset, len(cases), args.note, args.mode, args.repo_id, avg_ms)
 
 
 if __name__ == "__main__":

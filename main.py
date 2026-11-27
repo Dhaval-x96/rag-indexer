@@ -4,12 +4,14 @@ import os
 import tempfile
 from git import Repo
 from psycopg2.extras import execute_values
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, CrossEncoder
 import shutil
 from pydantic import BaseModel
 import requests
 
+
 model = SentenceTransformer("all-MiniLM-L6-v2")
+reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
 
 ALLOWED_EXTENSIONS = {
@@ -27,7 +29,8 @@ CHUNK_SIZE=50
 OVERLAP=10
 MAX_DISTANCE = 0.6
 RRF_K=60
-KEYWORD_WEIGHT=0.5
+KEYWORD_WEIGHT=1.0
+MIN_RERANK_SCORE = 0.0
 
 TEST_FOLDERS = ["test", "tests", "__tests__", "spec"]
 
@@ -45,6 +48,8 @@ TEST_FILE_ENDINGS = [
 
 TEST_WORDS = ["test", "tests", "testing", "tested", "spec", "specs",
               "mock", "mocks", "coverage", "jest", "vitest", "pytest", "junit"]
+
+RERANK_CANDIDATES = 20
 
 app = FastAPI()
 
@@ -68,6 +73,7 @@ def ask_question(repo_id: str, request: AskRequest):
     
     ## USE FOR COST OPTIMIZATION
     ## ADD THREADSOLD FOR FETCHING ACCURATE  
+    # Same gate as evals.py measures: top vector distance.
     if not snippets or top_distance > MAX_DISTANCE:
         return {
             "question":request.question,
@@ -103,11 +109,16 @@ def hybrid_search(repo_id: str, request: AskRequest, top_k: int = 5):
         scores[p] = scores.get(p, 0) + KEYWORD_WEIGHT / (RRF_K + rank)
         best_chunk.setdefault(p, {"file_path": p, "start_line": start,
                                   "end_line": end, "code": text, "distance": None})
-        
-    ranked = sorted(scores, key=scores.get, reverse=True)[:top_k]
+
+
+    # Keep the RRF order. Re-sorting by the reranker made results worse on all
+    # three eval repos (ms-marco is not trained on code), so it is not used here.
+    ranked = sorted(scores, key=scores.get, reverse=True)[:RERANK_CANDIDATES]
+    candidates = [best_chunk[p] for p in ranked]
+
     top_distance = vector_hits[0]["distance"] if vector_hits else 1.0
 
-    return [best_chunk[p] for p in ranked], top_distance
+    return candidates[:top_k], top_distance
 
 
 def search_chunk(repo_id: str, request: AskRequest, top_files: int = 5, include_tests:bool = False):

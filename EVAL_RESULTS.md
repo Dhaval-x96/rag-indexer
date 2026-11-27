@@ -16,17 +16,17 @@ python evals.py --mode vector --note "what changed"                # vector sear
 
 ## Dataset: `evals.py` (65 questions)
 
-Latest run: 2026-11-25T23:07:30 | commit `a779561` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=0.5
+Latest run: 2026-11-26T12:58:16 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
 **Positive pass: 45/55 = 82%** | **Negative pass: 10/10 = 100%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| direct | 12 | 92% | 92% | 0.65 |
-| paraphrase | 10 | 60% | 60% | 0.36 |
+| direct | 12 | 92% | 92% | 0.60 |
+| paraphrase | 10 | 60% | 60% | 0.33 |
 | detail | 11 | 82% | 91% | 0.65 |
 | identifier | 6 | 100% | 100% | 1.00 |
-| docs | 5 | 100% | 100% | 0.80 |
+| docs | 5 | 100% | 100% | 0.90 |
 | ambiguous | 5 | 100% | 100% | 0.84 |
 | noisy | 6 | 50% | 67% | 0.46 |
 | neg_offtopic | 3 | 100% | - | - |
@@ -36,6 +36,7 @@ Latest run: 2026-11-25T23:07:30 | commit `a779561` | mode=hybrid | MAX_DISTANCE=
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 7 | 2026-11-26T12:58:16 | `715f176-dirty` | hybrid | 0.6 | 45/55 = 82% | +0.0 pp | 10/10 = 100% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
 | 6 | 2026-11-25T23:07:30 | `a779561` | hybrid | 0.6 | 45/55 = 82% | +1.8 pp | 10/10 = 100% | +0.0 pp | rerun on current code: hybrid + test-file filter |
 | 5 | 2026-11-24T22:50:13 | `d7efd2e-dirty` | hybrid | 0.6 | 44/55 = 80% | +0.0 pp | 10/10 = 100% | +0.0 pp | fix key_search double stemming (outer to_tsquery uses simple) |
 | 4 | 2026-11-24T22:41:05 | `d800110` | hybrid | 0.6 | 44/55 = 80% | +7.3 pp | 10/10 = 100% | +0.0 pp | hybrid RRF k=60, keyword weight 0.5, english FTS (key_search double-stems, see 8adcbba) |
@@ -45,27 +46,29 @@ Latest run: 2026-11-25T23:07:30 | commit `a779561` | mode=hybrid | MAX_DISTANCE=
 
 ## Dataset: `eval_questions.jsonl` (1455 questions)
 
-Latest run: 2026-11-25T20:19:20 | commit `77c09ac-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=0.5
+Latest run: 2026-11-26T13:01:36 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
-**Positive pass: 1028/1410 = 73%** | **Negative pass: 42/45 = 93%**
+**Positive pass: 1036/1410 = 73%** | **Negative pass: 42/45 = 93%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| detail | 450 | 77% | 79% | 0.57 |
-| paraphrase | 331 | 66% | 67% | 0.49 |
-| direct | 239 | 79% | 80% | 0.60 |
-| noisy | 100 | 51% | 71% | 0.50 |
-| identifier | 96 | 57% | 79% | 0.67 |
-| ambiguous | 27 | 78% | 78% | 0.53 |
-| docs | 161 | 87% | 87% | 0.71 |
+| detail | 450 | 76% | 78% | 0.57 |
+| paraphrase | 331 | 65% | 66% | 0.48 |
+| direct | 239 | 79% | 81% | 0.58 |
+| noisy | 100 | 52% | 73% | 0.52 |
+| identifier | 96 | 64% | 95% | 0.73 |
+| ambiguous | 27 | 85% | 85% | 0.53 |
+| docs | 161 | 91% | 91% | 0.74 |
 | neg_offtopic | 14 | 100% | - | - |
 | neg_absent | 31 | 90% | - | - |
-| tests | 6 | 83% | 83% | 0.49 |
+| tests | 6 | 83% | 83% | 0.57 |
 
 ### History (newest first)
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 8 | 2026-11-26T13:01:36 | `715f176-dirty` | hybrid | 0.6 | 1036/1410 = 73% | +2.4 pp | 42/45 = 93% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
+| 7 | 2026-11-26T11:37:51 | `715f176-dirty` | hybrid | 0.6 | 1002/1410 = 71% | -1.8 pp | 42/45 = 93% | +0.0 pp | reranker ms-marco-MiniLM-L6-v2 reorders top 20 (gate still distance 0.6) |
 | 6 | 2026-11-25T20:19:20 | `77c09ac-dirty` | hybrid | 0.6 | 1028/1410 = 73% | +0.0 pp | 42/45 = 93% | +0.0 pp | add 6 tests-category questions (expected answer is a test file) |
 | 5 | 2026-11-25T20:17:38 | `77c09ac-dirty` | hybrid | 0.6 | 1023/1404 = 73% | +2.5 pp | 42/45 = 93% | +0.0 pp | exclude test files via is_test, unless the question asks about tests |
 | 4 | 2026-11-24T22:58:51 | `a64642b` | hybrid | 0.6 | 988/1404 = 70% | +0.0 pp | 42/45 = 93% | +0.0 pp | rerun on committed code (same as previous dirty run) |
@@ -75,19 +78,19 @@ Latest run: 2026-11-25T20:19:20 | commit `77c09ac-dirty` | mode=hybrid | MAX_DIS
 
 ## Dataset: `eval_questions_commons_lang.jsonl` (332 questions)
 
-Latest run: 2026-11-25T21:23:05 | commit `b04e6ac-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=0.5
+Latest run: 2026-11-26T13:02:14 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
-**Positive pass: 278/310 = 90%** | **Negative pass: 18/22 = 82%**
+**Positive pass: 279/310 = 90%** | **Negative pass: 18/22 = 82%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| docs | 4 | 75% | 75% | 0.75 |
-| paraphrase | 81 | 85% | 89% | 0.77 |
-| detail | 89 | 91% | 94% | 0.84 |
+| docs | 4 | 75% | 100% | 0.88 |
+| paraphrase | 81 | 84% | 88% | 0.76 |
+| detail | 89 | 93% | 97% | 0.83 |
 | direct | 67 | 96% | 96% | 0.84 |
-| noisy | 24 | 88% | 96% | 0.92 |
-| identifier | 25 | 80% | 88% | 0.85 |
-| ambiguous | 20 | 100% | 100% | 0.93 |
+| noisy | 24 | 88% | 96% | 0.94 |
+| identifier | 25 | 80% | 100% | 0.91 |
+| ambiguous | 20 | 100% | 100% | 0.92 |
 | neg_offtopic | 8 | 100% | - | - |
 | neg_absent | 14 | 71% | - | - |
 
@@ -95,24 +98,26 @@ Latest run: 2026-11-25T21:23:05 | commit `b04e6ac-dirty` | mode=hybrid | MAX_DIS
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 4 | 2026-11-26T13:02:14 | `715f176-dirty` | hybrid | 0.6 | 279/310 = 90% | +0.3 pp | 18/22 = 82% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
+| 3 | 2026-11-26T11:40:04 | `715f176-dirty` | hybrid | 0.6 | 278/310 = 90% | +0.0 pp | 18/22 = 82% | +0.0 pp | reranker ms-marco-MiniLM-L6-v2 reorders top 20 (gate still distance 0.6) |
 | 2 | 2026-11-25T21:23:05 | `b04e6ac-dirty` | hybrid | 0.6 | 278/310 = 90% | -2.3 pp | 18/22 = 82% | +0.0 pp | commons-lang: hybrid + test filter (same config as nanocoder) |
 | 1 | 2026-11-25T21:22:34 | `b04e6ac-dirty` | vector | 0.6 | 285/310 = 92% | - | 18/22 = 82% | - | commons-lang baseline: vector only |
 
 ## Dataset: `eval_questions_cli.jsonl` (469 questions)
 
-Latest run: 2026-11-25T22:07:28 | commit `b04e6ac-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=0.5
+Latest run: 2026-11-26T13:03:06 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
-**Positive pass: 317/452 = 70%** | **Negative pass: 15/17 = 88%**
+**Positive pass: 323/452 = 71%** | **Negative pass: 15/17 = 88%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| detail | 130 | 69% | 70% | 0.53 |
-| paraphrase | 99 | 68% | 71% | 0.53 |
+| detail | 130 | 69% | 70% | 0.51 |
+| paraphrase | 99 | 69% | 72% | 0.51 |
 | direct | 99 | 78% | 78% | 0.63 |
-| identifier | 35 | 63% | 94% | 0.91 |
-| noisy | 33 | 45% | 70% | 0.52 |
-| ambiguous | 26 | 73% | 77% | 0.58 |
-| docs | 30 | 90% | 90% | 0.82 |
+| identifier | 35 | 66% | 100% | 0.93 |
+| noisy | 33 | 55% | 82% | 0.59 |
+| ambiguous | 26 | 73% | 77% | 0.61 |
+| docs | 30 | 93% | 93% | 0.85 |
 | neg_offtopic | 8 | 100% | - | - |
 | neg_absent | 9 | 78% | - | - |
 
@@ -120,5 +125,7 @@ Latest run: 2026-11-25T22:07:28 | commit `b04e6ac-dirty` | mode=hybrid | MAX_DIS
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 4 | 2026-11-26T13:03:06 | `715f176-dirty` | hybrid | 0.6 | 323/452 = 71% | +2.7 pp | 15/17 = 88% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
+| 3 | 2026-11-26T11:43:18 | `715f176-dirty` | hybrid | 0.6 | 311/452 = 69% | -1.3 pp | 15/17 = 88% | +0.0 pp | reranker ms-marco-MiniLM-L6-v2 reorders top 20 (gate still distance 0.6) |
 | 2 | 2026-11-25T22:07:28 | `b04e6ac-dirty` | hybrid | 0.6 | 317/452 = 70% | +1.8 pp | 15/17 = 88% | +0.0 pp | cli/cli: hybrid + test filter (same config as nanocoder) |
 | 1 | 2026-11-25T22:06:27 | `b04e6ac-dirty` | vector | 0.6 | 309/452 = 68% | - | 15/17 = 88% | - | cli/cli baseline: vector only |
