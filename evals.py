@@ -2,8 +2,8 @@
 
 Every expected path below was checked against rag.files for REPO_ID.
 Negative cases were checked with grep over the indexed files: the feature
-is not in the repo, so the right result is "I don't know" (top distance
-above MAX_DISTANCE).
+is not in the repo, so the right result is "I don't know" (should_answer
+says no).
 
 Categories:
   direct      - question words match the file or function names
@@ -26,8 +26,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-from main import (CHUNK_SIZE, KEYWORD_WEIGHT, MAX_DISTANCE, OVERLAP, RRF_K, AskRequest,
-                  hybrid_search, search_chunk)
+from main import (CHUNK_SIZE, HIGH_DISTANCE, KEYWORD_WEIGHT, MAX_DISTANCE, MIN_RERANK_SCORE,
+                  OVERLAP, RRF_K, AskRequest, hybrid_search, search_chunk, should_answer)
 
 REPO_ID = "8f34f915-9c6a-4942-a4bc-bc823c66190f"
 TOP_K = 5
@@ -134,8 +134,7 @@ def run(cases: list[EvalCase], mode: str = "hybrid",
             top_dist = snippets[0]["distance"] if snippets else 1.0
         snippets = snippets[:TOP_K]  # judge only what ask_question sends on, even if more came back
         paths = [s["file_path"] for s in snippets]
-        rerank = snippets[0].get("rerank_score") if snippets else None
-        gated = top_dist > MAX_DISTANCE  # ask_question would answer "I don't know"
+        gated = not should_answer(case.question, snippets, top_dist)  # same gate as ask_question
 
         if case.expected:
             rank = next((i + 1 for i, p in enumerate(paths) if p in case.expected), None)
@@ -147,13 +146,12 @@ def run(cases: list[EvalCase], mode: str = "hybrid",
             label = "REJ " if ok else "LEAK"
 
         by_cat[case.category].append((rank, top_dist, ok))
-        r_text = f" r={rerank:.2f}" if rerank is not None else ""
-        print(f"{label} [{case.category}] rank={rank} d={top_dist:.3f}{r_text} | {case.question[:80]}")
+        print(f"{label} [{case.category}] rank={rank} d={top_dist:.3f} | {case.question[:80]}")
         if not ok:
             print("     got:", paths)
 
     categories: dict[str, dict] = {}
-    print(f"\n{'category':<13} {'n':>4} {'pass':>6} {'recall@5':>9} {'MRR':>5}  (MAX_DISTANCE={MAX_DISTANCE})")
+    print(f"\n{'category':<13} {'n':>4} {'pass':>6} {'recall@5':>9} {'MRR':>5}  (gate: MAX_DISTANCE={MAX_DISTANCE}, HIGH_DISTANCE={HIGH_DISTANCE}, MIN_RERANK_SCORE={MIN_RERANK_SCORE})")
     for cat, rows in by_cat.items():
         n = len(rows)
         passed = sum(ok for _, _, ok in rows)
@@ -241,8 +239,10 @@ def render_report(history: list[dict]) -> str:
         "",
         "- **Mode**: `hybrid` = `hybrid_search` (vector + keyword, RRF), what `ask_question` uses. "
         "`vector` = `search_chunk` only. Rows before the mode column existed are `vector`.",
-        "- **Positive pass**: the expected file is in the top 5 results AND the top distance is <= `MAX_DISTANCE`.",
-        "- **Negative pass**: the question is about something not in the repo, and the top distance is > `MAX_DISTANCE`, so the API answers \"I don't know\".",
+        "- **Positive pass**: the expected file is in the top 5 results AND `should_answer` lets it through.",
+        "- **Negative pass**: the question is about something not in the repo, and `should_answer` says no, so the API answers \"I don't know\".",
+        "- **Gate** (`should_answer`): distance <= `MAX_DISTANCE` answers. Distance > `HIGH_DISTANCE` (when set) refuses. "
+        "In between, the reranker must score >= `MIN_RERANK_SCORE`. Rows without `HIGH_DISTANCE` used the distance gate only.",
         "- **Recall@5** ignores the distance gate. **MRR** is the mean of 1/rank of the first correct file.",
         "- `backfilled` rows were recorded by hand from earlier runs, before history tracking existed.",
     ]
@@ -298,7 +298,8 @@ def render_report(history: list[dict]) -> str:
 
 def save_run(categories: dict[str, dict], dataset: str, n_questions: int, note: str,
              mode: str, repo_id: str, avg_ms: float) -> None:
-    config: dict = {"mode": mode, "MAX_DISTANCE": MAX_DISTANCE,
+    config: dict = {"mode": mode, "MAX_DISTANCE": MAX_DISTANCE, "HIGH_DISTANCE": HIGH_DISTANCE,
+                    "MIN_RERANK_SCORE": MIN_RERANK_SCORE,
                     "CHUNK_SIZE": CHUNK_SIZE, "OVERLAP": OVERLAP}
     if mode == "hybrid":
         config |= {"RRF_K": RRF_K, "KEYWORD_WEIGHT": KEYWORD_WEIGHT}

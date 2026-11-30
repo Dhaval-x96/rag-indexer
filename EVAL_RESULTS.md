@@ -9,14 +9,15 @@ python evals.py --mode vector --note "what changed"                # vector sear
 ```
 
 - **Mode**: `hybrid` = `hybrid_search` (vector + keyword, RRF), what `ask_question` uses. `vector` = `search_chunk` only. Rows before the mode column existed are `vector`.
-- **Positive pass**: the expected file is in the top 5 results AND the top distance is <= `MAX_DISTANCE`.
-- **Negative pass**: the question is about something not in the repo, and the top distance is > `MAX_DISTANCE`, so the API answers "I don't know".
+- **Positive pass**: the expected file is in the top 5 results AND `should_answer` lets it through.
+- **Negative pass**: the question is about something not in the repo, and `should_answer` says no, so the API answers "I don't know".
+- **Gate** (`should_answer`): distance <= `MAX_DISTANCE` answers. Distance > `HIGH_DISTANCE` (when set) refuses. In between, the reranker must score >= `MIN_RERANK_SCORE`. Rows without `HIGH_DISTANCE` used the distance gate only.
 - **Recall@5** ignores the distance gate. **MRR** is the mean of 1/rank of the first correct file.
 - `backfilled` rows were recorded by hand from earlier runs, before history tracking existed.
 
 ## Dataset: `evals.py` (65 questions)
 
-Latest run: 2026-11-26T12:58:16 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
+Latest run: 2026-11-30T12:04:22 | commit `c962b90-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | HIGH_DISTANCE=0.75 | MIN_RERANK_SCORE=0.0 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
 **Positive pass: 45/55 = 82%** | **Negative pass: 10/10 = 100%**
 
@@ -36,6 +37,7 @@ Latest run: 2026-11-26T12:58:16 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 8 | 2026-11-30T12:04:22 | `c962b90-dirty` | hybrid | 0.6 | 45/55 = 82% | +0.0 pp | 10/10 = 100% | +0.0 pp | A2: reranker rescue band, distance 0.6-0.75 answers if best rerank score >= 0 (never blocks what distance 0.6 allows) |
 | 7 | 2026-11-26T12:58:16 | `715f176-dirty` | hybrid | 0.6 | 45/55 = 82% | +0.0 pp | 10/10 = 100% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
 | 6 | 2026-11-25T23:07:30 | `a779561` | hybrid | 0.6 | 45/55 = 82% | +1.8 pp | 10/10 = 100% | +0.0 pp | rerun on current code: hybrid + test-file filter |
 | 5 | 2026-11-24T22:50:13 | `d7efd2e-dirty` | hybrid | 0.6 | 44/55 = 80% | +0.0 pp | 10/10 = 100% | +0.0 pp | fix key_search double stemming (outer to_tsquery uses simple) |
@@ -46,17 +48,17 @@ Latest run: 2026-11-26T12:58:16 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 ## Dataset: `eval_questions.jsonl` (1455 questions)
 
-Latest run: 2026-11-26T13:01:36 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
+Latest run: 2026-11-30T12:07:35 | commit `c962b90-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | HIGH_DISTANCE=0.75 | MIN_RERANK_SCORE=0.0 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
-**Positive pass: 1036/1410 = 73%** | **Negative pass: 42/45 = 93%**
+**Positive pass: 1064/1410 = 75%** | **Negative pass: 42/45 = 93%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| detail | 450 | 76% | 78% | 0.57 |
+| detail | 450 | 77% | 78% | 0.57 |
 | paraphrase | 331 | 65% | 66% | 0.48 |
-| direct | 239 | 79% | 81% | 0.58 |
-| noisy | 100 | 52% | 73% | 0.52 |
-| identifier | 96 | 64% | 95% | 0.73 |
+| direct | 239 | 80% | 81% | 0.58 |
+| noisy | 100 | 55% | 73% | 0.52 |
+| identifier | 96 | 83% | 95% | 0.73 |
 | ambiguous | 27 | 85% | 85% | 0.53 |
 | docs | 161 | 91% | 91% | 0.74 |
 | neg_offtopic | 14 | 100% | - | - |
@@ -67,6 +69,7 @@ Latest run: 2026-11-26T13:01:36 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 9 | 2026-11-30T12:07:35 | `c962b90-dirty` | hybrid | 0.6 | 1064/1410 = 75% | +2.0 pp | 42/45 = 93% | +0.0 pp | A2: reranker rescue band, distance 0.6-0.75 answers if best rerank score >= 0 (never blocks what distance 0.6 allows) |
 | 8 | 2026-11-26T13:01:36 | `715f176-dirty` | hybrid | 0.6 | 1036/1410 = 73% | +2.4 pp | 42/45 = 93% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
 | 7 | 2026-11-26T11:37:51 | `715f176-dirty` | hybrid | 0.6 | 1002/1410 = 71% | -1.8 pp | 42/45 = 93% | +0.0 pp | reranker ms-marco-MiniLM-L6-v2 reorders top 20 (gate still distance 0.6) |
 | 6 | 2026-11-25T20:19:20 | `77c09ac-dirty` | hybrid | 0.6 | 1028/1410 = 73% | +0.0 pp | 42/45 = 93% | +0.0 pp | add 6 tests-category questions (expected answer is a test file) |
@@ -78,18 +81,18 @@ Latest run: 2026-11-26T13:01:36 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 ## Dataset: `eval_questions_commons_lang.jsonl` (332 questions)
 
-Latest run: 2026-11-26T13:02:14 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
+Latest run: 2026-11-30T12:08:27 | commit `c962b90-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | HIGH_DISTANCE=0.75 | MIN_RERANK_SCORE=0.0 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
-**Positive pass: 279/310 = 90%** | **Negative pass: 18/22 = 82%**
+**Positive pass: 283/310 = 91%** | **Negative pass: 18/22 = 82%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
-| docs | 4 | 75% | 100% | 0.88 |
+| docs | 4 | 100% | 100% | 0.88 |
 | paraphrase | 81 | 84% | 88% | 0.76 |
 | detail | 89 | 93% | 97% | 0.83 |
 | direct | 67 | 96% | 96% | 0.84 |
 | noisy | 24 | 88% | 96% | 0.94 |
-| identifier | 25 | 80% | 100% | 0.91 |
+| identifier | 25 | 92% | 100% | 0.91 |
 | ambiguous | 20 | 100% | 100% | 0.92 |
 | neg_offtopic | 8 | 100% | - | - |
 | neg_absent | 14 | 71% | - | - |
@@ -98,6 +101,7 @@ Latest run: 2026-11-26T13:02:14 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 5 | 2026-11-30T12:08:27 | `c962b90-dirty` | hybrid | 0.6 | 283/310 = 91% | +1.3 pp | 18/22 = 82% | +0.0 pp | A2: reranker rescue band, distance 0.6-0.75 answers if best rerank score >= 0 (never blocks what distance 0.6 allows) |
 | 4 | 2026-11-26T13:02:14 | `715f176-dirty` | hybrid | 0.6 | 279/310 = 90% | +0.3 pp | 18/22 = 82% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
 | 3 | 2026-11-26T11:40:04 | `715f176-dirty` | hybrid | 0.6 | 278/310 = 90% | +0.0 pp | 18/22 = 82% | +0.0 pp | reranker ms-marco-MiniLM-L6-v2 reorders top 20 (gate still distance 0.6) |
 | 2 | 2026-11-25T21:23:05 | `b04e6ac-dirty` | hybrid | 0.6 | 278/310 = 90% | -2.3 pp | 18/22 = 82% | +0.0 pp | commons-lang: hybrid + test filter (same config as nanocoder) |
@@ -105,18 +109,18 @@ Latest run: 2026-11-26T13:02:14 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 ## Dataset: `eval_questions_cli.jsonl` (469 questions)
 
-Latest run: 2026-11-26T13:03:06 | commit `715f176-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
+Latest run: 2026-11-30T12:09:38 | commit `c962b90-dirty` | mode=hybrid | MAX_DISTANCE=0.6 | HIGH_DISTANCE=0.75 | MIN_RERANK_SCORE=0.0 | CHUNK_SIZE=50 | OVERLAP=10 | RRF_K=60 | KEYWORD_WEIGHT=1.0
 
-**Positive pass: 323/452 = 71%** | **Negative pass: 15/17 = 88%**
+**Positive pass: 336/452 = 74%** | **Negative pass: 15/17 = 88%**
 
 | Category | n | Pass | Recall@5 | MRR |
 |---|---:|---:|---:|---:|
 | detail | 130 | 69% | 70% | 0.51 |
 | paraphrase | 99 | 69% | 72% | 0.51 |
 | direct | 99 | 78% | 78% | 0.63 |
-| identifier | 35 | 66% | 100% | 0.93 |
-| noisy | 33 | 55% | 82% | 0.59 |
-| ambiguous | 26 | 73% | 77% | 0.61 |
+| identifier | 35 | 91% | 100% | 0.93 |
+| noisy | 33 | 64% | 82% | 0.59 |
+| ambiguous | 26 | 77% | 77% | 0.61 |
 | docs | 30 | 93% | 93% | 0.85 |
 | neg_offtopic | 8 | 100% | - | - |
 | neg_absent | 9 | 78% | - | - |
@@ -125,6 +129,7 @@ Latest run: 2026-11-26T13:03:06 | commit `715f176-dirty` | mode=hybrid | MAX_DIS
 
 | # | Date | Commit | Mode | MAX_DISTANCE | Positive pass | Δ | Negative pass | Δ | Note |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|
+| 5 | 2026-11-30T12:09:38 | `c962b90-dirty` | hybrid | 0.6 | 336/452 = 74% | +2.9 pp | 15/17 = 88% | +0.0 pp | A2: reranker rescue band, distance 0.6-0.75 answers if best rerank score >= 0 (never blocks what distance 0.6 allows) |
 | 4 | 2026-11-26T13:03:06 | `715f176-dirty` | hybrid | 0.6 | 323/452 = 71% | +2.7 pp | 15/17 = 88% | +0.0 pp | C: keyword weight 1.0 (keyword-only files can reach top 5), no reranker reorder, distance gate 0.6 |
 | 3 | 2026-11-26T11:43:18 | `715f176-dirty` | hybrid | 0.6 | 311/452 = 69% | -1.3 pp | 15/17 = 88% | +0.0 pp | reranker ms-marco-MiniLM-L6-v2 reorders top 20 (gate still distance 0.6) |
 | 2 | 2026-11-25T22:07:28 | `b04e6ac-dirty` | hybrid | 0.6 | 317/452 = 70% | +1.8 pp | 15/17 = 88% | +0.0 pp | cli/cli: hybrid + test filter (same config as nanocoder) |

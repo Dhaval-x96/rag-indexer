@@ -27,10 +27,11 @@ SKIP_DIRS = {
 SKIP_SUFFIXES = (".min.js", ".min.css")
 CHUNK_SIZE=50
 OVERLAP=10
-MAX_DISTANCE = 0.6
+MAX_DISTANCE = 0.6       # distance <= this: answer
+HIGH_DISTANCE = 0.75     # distance > this: "I don't know"
+MIN_RERANK_SCORE = 0.0   # in between: answer only if the reranker score is >= this
 RRF_K=60
 KEYWORD_WEIGHT=1.0
-MIN_RERANK_SCORE = 0.0
 
 TEST_FOLDERS = ["test", "tests", "__tests__", "spec"]
 
@@ -71,10 +72,8 @@ def ask_question(repo_id: str, request: AskRequest):
 
     snippets, top_distance = hybrid_search(repo_id, request)
     
-    ## USE FOR COST OPTIMIZATION
-    ## ADD THREADSOLD FOR FETCHING ACCURATE  
-    # Same gate as evals.py measures: top vector distance.
-    if not snippets or top_distance > MAX_DISTANCE:
+    # Same gate as evals.py measures. Saying "I don't know" here also saves a Claude call.
+    if not should_answer(request.question, snippets, top_distance):
         return {
             "question":request.question,
             "answer":"I don't know. No relevant code found in this repo.",
@@ -83,6 +82,19 @@ def ask_question(repo_id: str, request: AskRequest):
     
     answer = generate_answer(request.question, snippets)
     return {"question": request.question, "answer": answer, "snippets": snippets}
+
+
+def should_answer(question: str, snippets: list[dict], top_distance: float) -> bool:
+    """Decide if the snippets are good enough to answer, or we say "I don't know"."""
+    if not snippets or top_distance > HIGH_DISTANCE:
+        return False
+    if top_distance <= MAX_DISTANCE:
+        return True
+
+    # Between MAX_DISTANCE and HIGH_DISTANCE: give the reranker a second look.
+    # It only rescues answers, it never blocks one the distance gate allows.
+    pairs = [(question, s["file_path"] + "\n" + s["code"]) for s in snippets]
+    return max(reranker.predict(pairs)) >= MIN_RERANK_SCORE
 
 
 
