@@ -1,0 +1,12 @@
+# Versions match the local env the evals were run with.
+# torch is installed first from the CPU-only index (see deploy/indexer.Dockerfile).
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.23.0
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+psycopg2-binary==2.9.13
+GitPython==3.2.1
+requests==2.34.2
+python-dotenv==1.2.4

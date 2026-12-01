@@ -1,0 +1,4 @@
+# Only pom.xml and src/ are needed. Keep .env, build output and IDE files out.
+*
+!pom.xml
+!src/

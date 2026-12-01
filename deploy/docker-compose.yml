@@ -1,0 +1,67 @@
+# Runs the whole backend: Postgres (pgvector), the Python indexer and the Spring API.
+# Expects rag-indexer and rag-assistant cloned side by side:
+#   <dir>/rag-indexer   (this repo)
+#   <dir>/rag-assistant
+# Usage (from rag-indexer/deploy): cp .env.example .env, fill it in, then
+#   docker compose up -d --build
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: rag_assistant
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d rag_assistant"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  indexer:
+    build:
+      context: ..
+      dockerfile: deploy/indexer.Dockerfile
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: rag_assistant
+      DB_USER: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')"]
+      interval: 10s
+      retries: 30
+    restart: unless-stopped
+    # Not published: only the Spring API talks to it.
+
+  assistant:
+    build:
+      context: ../../rag-assistant
+      dockerfile: ../rag-indexer/deploy/assistant.Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/rag_assistant
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Overrides indexer.base-url from application.yaml (Spring relaxed binding).
+      INDEXER_BASEURL: http://indexer:8000
+      # Security layer: clients must send one of these keys in X-API-Key.
+      APP_API_KEYS: ${APP_API_KEYS:?set APP_API_KEYS in .env}
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      indexer:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

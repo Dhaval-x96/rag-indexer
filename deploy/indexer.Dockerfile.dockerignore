@@ -1,0 +1,6 @@
+# Only requirements.txt, main.py and db/ are needed. Keep secrets and eval data out.
+*
+!requirements.txt
+!main.py
+!db/
+db/__pycache__
