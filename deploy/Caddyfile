@@ -1,0 +1,13 @@
+# Caddy serves https://$APP_DOMAIN and forwards every request to the Spring API.
+# Certificates come from Let's Encrypt automatically; port 80 must be open for the check.
+{$APP_DOMAIN} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	reverse_proxy assistant:8080
+}

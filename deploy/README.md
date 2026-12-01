@@ -17,7 +17,8 @@ Clone both repos side by side:
 |---|---|---|
 | `db` (pgvector/pgvector:pg17) | 5432 | no |
 | `indexer` (FastAPI) | 8000 | no, only the API calls it |
-| `assistant` (Spring) | 8080 | yes |
+| `assistant` (Spring) | 8080 | no, bound to 127.0.0.1 |
+| `caddy` (only with `--profile https`) | 80, 443 | yes, HTTPS in front of the API |
 
 ## Run
 
@@ -31,6 +32,19 @@ curl -H "X-API-Key: $KEY" localhost:8080/repos   # [] on a fresh DB, 401 without
 ```
 
 Liquibase (in the Spring app) creates the schema, tables and the `vector` extension on first start.
+
+## Server with HTTPS
+
+Needs a DNS name pointing at the server and ports 80 + 443 open (80 is used for the Let's Encrypt check).
+
+```bash
+# in .env: APP_DOMAIN=<your name>, e.g. my-name.duckdns.org
+docker compose --profile https up -d --build
+curl -H "X-API-Key: $KEY" https://$APP_DOMAIN/repos
+```
+
+Caddy (`Caddyfile`) gets and renews the certificate by itself and keeps it in the `caddy_data` volume.
+Without `--profile https` Caddy does not start, so local runs stay on `localhost:8080`.
 
 ## Quick check
 
@@ -53,7 +67,6 @@ curl -X POST localhost:8080/repos/<repoId>/ask -H "X-API-Key: $KEY" -H 'Content-
 
 ## Not done yet
 
-- No HTTPS. A Vercel (https) page cannot call a plain http API, so a reverse proxy with TLS is still needed.
 - Auth is one shared API key per client (`X-API-Key`), no user logins. Rate limits are in memory and reset on restart.
 - A key used from a public browser page is visible to every visitor. The daily question cap is the real cost guard there.
 - The server DB starts empty. Re-index the repos there, or restore a dump of the local DB.

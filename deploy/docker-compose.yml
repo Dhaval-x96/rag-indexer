@@ -59,9 +59,30 @@ services:
         condition: service_healthy
       indexer:
         condition: service_healthy
+    # Only reachable from this machine (curl, SSH tunnel). The public way in is Caddy below.
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  # HTTPS in front of the API. Gets a Let's Encrypt certificate for APP_DOMAIN by itself.
+  # Only on the server: docker compose --profile https up -d
+  caddy:
+    image: caddy:2.11.9
+    profiles: ["https"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-}  # empty = Caddy refuses to start
+    ports:
+      - "80:80"     # Let's Encrypt check + redirect to https
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # certificates, kept across restarts
+      - caddy_config:/config
+    depends_on:
+      - assistant
     restart: unless-stopped
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
