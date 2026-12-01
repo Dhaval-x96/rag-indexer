@@ -57,6 +57,16 @@ curl -X POST localhost:8080/repos/<repoId>/ask -H "X-API-Key: $KEY" -H 'Content-
   -d '{"question":"How does the Signer create a signature?"}'
 ```
 
+## Daily cleanup (public demo)
+
+`cleanup.sh` deletes every repo except the demo repo (itsdangerous), with its files, chunks and
+embeddings, in one transaction (`cleanup.sql`). Repos still `INDEXING` are skipped.
+On the server it runs from cron at 00:00 UTC (05:30 IST), when the daily rate limits reset too:
+
+```
+0 0 * * * /opt/rag/rag-indexer/deploy/cleanup.sh >> /var/log/rag-cleanup.log 2>&1
+```
+
 ## Sizes measured locally
 
 | | Image | RAM after indexing a small repo |
