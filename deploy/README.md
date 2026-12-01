@@ -57,6 +57,12 @@ curl -X POST localhost:8080/repos/<repoId>/ask -H "X-API-Key: $KEY" -H 'Content-
   -d '{"question":"How does the Signer create a signature?"}'
 ```
 
+## Public UI
+
+A Next.js page on Vercel (separate project `rag-ui`) calls this API through server-side routes
+that add the `X-API-Key`; the key never reaches the browser. Live at https://rag-ui-ten.vercel.app.
+The API rejects GitHub repos over 50 MB before indexing.
+
 ## Daily cleanup (public demo)
 
 `cleanup.sh` deletes every repo except the demo repo (itsdangerous), with its files, chunks and
