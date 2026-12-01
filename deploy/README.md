@@ -61,7 +61,7 @@ curl -X POST localhost:8080/repos/<repoId>/ask -H "X-API-Key: $KEY" -H 'Content-
 
 A Next.js page on Vercel (separate project `rag-ui`) calls this API through server-side routes
 that add the `X-API-Key`; the key never reaches the browser. Live at https://rag-ui-ten.vercel.app.
-The API rejects GitHub repos over 50 MB before indexing.
+The API rejects GitHub repos over 500 MB (GitHub-reported size) before indexing.
 
 ## Daily cleanup (public demo)
 
